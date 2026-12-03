@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/* ── Design Tokens ───────────────────────────────────────────
+   Palette: warm off-white, rice-paper, ink, charcoal, earth tones
+   Accent: restrained vermilion / amber
+──────────────────────────────────────────────────────────── */
+
+:root {
+  --color-paper:     #f8f5f0;   /* warm off-white background */
+  --color-rice:      #f2ede6;   /* rice-paper tint */
+  --color-ink:       #1c1917;   /* deep ink / near-black */
+  --color-charcoal:  #292524;   /* charcoal headings */
+  --color-stone:     #57534e;   /* body text */
+  --color-muted:     #a8a29e;   /* placeholder / muted text */
+  --color-border:    #e7e2db;   /* fine dividers */
+  --color-vermilion: #c0392b;   /* restrained accent */
+  --color-amber:     #b45309;   /* warm amber accent */
+  --color-amber-bg:  #fef3c7;   /* amber tint */
+  --color-surface:   #ffffff;   /* card surfaces */
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+}
+
+/* ── Base ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-paper);
+  color: var(--color-stone);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── Typography ─────────────────────────────────────────────── */
+h1, h2, h3, h4, h5 {
+  color: var(--color-ink);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.font-serif { font-family: var(--font-serif); }
+.font-editorial {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--color-rice); }
+::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--color-muted); }
+.scrollbar-hide { scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* ── Focus visible ──────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
+}
+
+/* ── Selection ──────────────────────────────────────────────── */
+::selection {
+  background: var(--color-amber-bg);
+  color: var(--color-ink);
+}
+
+/* ── Animations ─────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeUp { animation: fadeUp 0.4s ease both; }
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+.animate-shimmer {
+  background: linear-gradient(90deg, #f0ebe4 25%, #e8e3dc 50%, #f0ebe4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+/* ── Skeleton ───────────────────────────────────────────────── */
+.skeleton {
+  background: linear-gradient(90deg, #f0ebe4 25%, #e8e3dc 50%, #f0ebe4 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+/* ── Utility overrides ──────────────────────────────────────── */
+.text-ink      { color: var(--color-ink); }
+.text-muted    { color: var(--color-muted); }
+.bg-paper      { background-color: var(--color-paper); }
+.bg-rice       { background-color: var(--color-rice); }
+.border-paper  { border-color: var(--color-border); }
+
+/* ── Fine separator ─────────────────────────────────────────── */
+.divider {
+  height: 1px;
+  background: var(--color-border);
+  border: none;
+}
+
+/* ── Link style ─────────────────────────────────────────────── */
+a { color: inherit; text-decoration: none; }
