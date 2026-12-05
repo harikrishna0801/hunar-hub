@@ -1,7 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
-import { DEMO_MODE } from './api/demo';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
 import PublicLayout from './layouts/PublicLayout';
@@ -44,6 +43,7 @@ import EntrepreneurProfilePage from './pages/entrepreneur/EntrepreneurProfile';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminEntrepreneurs from './pages/admin/AdminEntrepreneurs';
+import AdminProducts from './pages/admin/AdminProducts';
 import AdminCategories from './pages/admin/AdminCategories';
 import AdminComplaints from './pages/admin/AdminComplaints';
 import AdminOrders from './pages/admin/AdminOrders';
@@ -61,11 +61,6 @@ function App() {
     <BrowserRouter>
       <AuthProvider>
         <Toaster position="top-right" toastOptions={{ duration: 3500, style: { fontSize: '13px', borderRadius: '2px', fontFamily: 'inherit' } }} />
-        {DEMO_MODE && (
-          <div role="status" className="px-4 py-2 text-center text-xs sm:text-sm text-amber-950 bg-amber-100 border-b border-amber-200">
-            Demo mode: sign-in, registration, and marketplace data are simulated in this browser. No real accounts or database records are created.
-          </div>
-        )}
         <Routes>
           {/* Public */}
           <Route path="/"               element={<PublicLayout><Home /></PublicLayout>} />
@@ -105,6 +100,7 @@ function App() {
           <Route path="/admin"                  element={C(['admin'], AdminDashboard)} />
           <Route path="/admin/users"            element={C(['admin'], AdminUsers)} />
           <Route path="/admin/entrepreneurs"    element={C(['admin'], AdminEntrepreneurs)} />
+          <Route path="/admin/products"         element={C(['admin'], AdminProducts)} />
           <Route path="/admin/categories"       element={C(['admin'], AdminCategories)} />
           <Route path="/admin/orders"           element={C(['admin'], AdminOrders)} />
           <Route path="/admin/service-requests" element={C(['admin'], AdminServiceRequests)} />

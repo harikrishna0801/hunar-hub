@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { getEarnings } from '../../api/orders';
+import { getEarnings, getEntrepreneurOrders } from '../../api/orders';
 import { getEntrepreneurRequests } from '../../api/serviceRequests';
 import { ShoppingBag, Wrench, FileText, IndianRupee, ArrowRight, CheckCircle, Clock, Package, User } from 'lucide-react';
 import { StatusPill } from '../customer/CustomerDashboard';
@@ -23,12 +23,14 @@ const EntrepreneurDashboard = () => {
   const { user } = useAuth();
   const [earnings, setEarnings] = useState({});
   const [requests, setRequests] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
       getEarnings().then((r) => setEarnings(r.data.data)),
       getEntrepreneurRequests({ status: 'pending' }).then((r) => setRequests(r.data.data.slice(0, 5))),
+      getEntrepreneurOrders().then((r) => setOrders(r.data.data.slice(0, 4))),
     ]).finally(() => setLoading(false));
   }, []);
 
@@ -108,6 +110,38 @@ const EntrepreneurDashboard = () => {
                 <div className="flex items-center gap-2">
                   <StatusPill status={r.status} />
                   <Link to="/entrepreneur/requests" className="text-xs hover:opacity-70" style={{ color: 'var(--color-amber)' }}>Respond</Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white border mt-6" style={{ borderColor: 'var(--color-border)' }}>
+        <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
+          <div className="flex items-center gap-2">
+            <ShoppingBag size={15} style={{ color: 'var(--color-muted)' }} />
+            <p className="text-sm font-semibold" style={{ color: 'var(--color-ink)' }}>Recent Orders</p>
+          </div>
+          <Link to="/entrepreneur/orders" className="text-xs flex items-center gap-1 hover:opacity-70" style={{ color: 'var(--color-muted)' }}>
+            View all <ArrowRight size={11} />
+          </Link>
+        </div>
+        {orders.length === 0 ? (
+          <p className="text-sm text-center py-8" style={{ color: 'var(--color-muted)' }}>No orders yet</p>
+        ) : (
+          <div className="divide-y" style={{ borderColor: 'var(--color-border)' }}>
+            {orders.map((order) => (
+              <div key={order.id} className="px-5 py-3.5 flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium truncate" style={{ color: 'var(--color-ink)' }}>{order.customer_name}</p>
+                  <p className="text-xs mt-0.5 truncate" style={{ color: 'var(--color-muted)' }}>
+                    {order.items?.map((item) => `${item.name} × ${item.quantity}`).join(', ')}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 flex-shrink-0">
+                  <span className="text-sm font-semibold" style={{ color: 'var(--color-ink)' }}>₹{order.total_amount}</span>
+                  <StatusPill status={order.status} />
                 </div>
               </div>
             ))}

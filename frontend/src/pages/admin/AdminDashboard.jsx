@@ -47,6 +47,7 @@ const AdminDashboard = () => {
 
   const quickLinks = [
     { label: 'Pending Verifications', to: '/admin/entrepreneurs', badge: d.entrepreneurs?.pending_verification || 0, color: '#d97706' },
+    { label: 'Manage Products', to: '/admin/products', badge: d.products?.active_products || 0, color: '#0891b2' },
     { label: 'Open Complaints', to: '/admin/complaints', badge: d.complaints?.open_complaints || 0, color: '#dc2626' },
     { label: 'Manage Users', to: '/admin/users', badge: d.users?.total_users || 0, color: '#2563eb' },
     { label: 'Monitor Orders', to: '/admin/orders', badge: d.orders?.pending_orders || 0, color: '#7c3aed' },

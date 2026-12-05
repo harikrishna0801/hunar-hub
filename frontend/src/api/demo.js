@@ -34,13 +34,21 @@ const services = [
 ];
 
 const sampleOrders = [
-  { id: 'order-101', business_name: 'Mittika Pottery', total_amount: 798, status: 'completed', created_at: '2026-10-12' },
-  { id: 'order-102', business_name: 'Meera Handloom Studio', total_amount: 1499, status: 'processing', created_at: '2026-11-02' },
+  { id: 'order-101', customer_id: 'sample-customer-1', customer_name: 'Asha Verma', customer_email: 'asha@example.com', entrepreneur_profile_id: 'artisan-ravi', business_name: 'Mittika Pottery', total_amount: 798, status: 'completed', created_at: '2026-10-12', items: [{ product_id: 'product-diya', name: 'Terracotta Diya Set', quantity: 2, unit_price: 399 }] },
+  { id: 'order-102', customer_id: 'sample-customer-2', customer_name: 'Arjun Rao', customer_email: 'arjun@example.com', entrepreneur_profile_id: 'artisan-meera', business_name: 'Meera Handloom Studio', total_amount: 1499, status: 'processing', created_at: '2026-11-02', items: [{ product_id: 'product-kurta', name: 'Handloom Cotton Kurta', quantity: 1, unit_price: 1499 }] },
 ];
 const sampleRequests = [
-  { id: 'request-201', service_name: 'Custom Blouse Stitching', business_name: 'Meera Handloom Studio', customer_name: 'Demo Customer', status: 'pending', created_at: '2026-11-16' },
-  { id: 'request-202', service_name: 'Personalised Pottery Workshop', business_name: 'Mittika Pottery', customer_name: 'Demo Customer', status: 'accepted', created_at: '2026-11-08' },
+  { id: 'request-201', service_name: 'Custom Blouse Stitching', business_name: 'Meera Handloom Studio', customer_name: 'Demo Customer', status: 'pending', entrepreneur_id: 'artisan-meera', created_at: '2026-11-16' },
+  { id: 'request-202', service_name: 'Personalised Pottery Workshop', business_name: 'Mittika Pottery', customer_name: 'Demo Customer', status: 'accepted', entrepreneur_id: 'artisan-ravi', created_at: '2026-11-08' },
 ];
+
+const entrepreneurProfileForEmail = (email = '') => {
+  const normalizedEmail = email.toLowerCase();
+  return entrepreneurs.find((item) =>
+    normalizedEmail.includes(item.id.replace('artisan-', '')) ||
+    normalizedEmail.includes(item.name.split(' ')[0].toLowerCase())
+  ) || entrepreneurs[0];
+};
 
 const readStored = (key, fallback) => {
   try {
@@ -68,20 +76,40 @@ const response = (config, data) => ({
   request: {},
 });
 
-const currentUser = () => readStored('user', null);
+const currentUser = () => {
+  const user = readStored('user', null);
+  if (user?.role === 'entrepreneur' && !user.entrepreneur_profile_id) {
+    user.entrepreneur_profile_id = entrepreneurProfileForEmail(user.email).id;
+    localStorage.setItem('user', JSON.stringify(user));
+  }
+  return user;
+};
 const makeUser = ({ name, email, phone = '', role = 'customer' }) => ({
-  id: `demo-${Date.now()}`,
+  id: `demo-${email.toLowerCase()}`,
   name: name || email.split('@')[0],
   email,
   phone,
   role,
+  ...(role === 'entrepreneur' && {
+    entrepreneur_profile_id: entrepreneurProfileForEmail(email).id,
+  }),
   is_active: true,
   is_verified: role === 'entrepreneur' ? false : undefined,
+  created_at: new Date().toISOString(),
 });
 const dataForEntrepreneur = (id) => entrepreneurs.find((item) => item.id === id);
 const dataForProduct = (id) => products.find((item) => item.id === id);
 const cartItems = () => readStored('demoCart', []);
 const saveCart = (items) => localStorage.setItem('demoCart', JSON.stringify(items));
+const allOrders = () => readStored('demoOrders', sampleOrders);
+const saveOrders = (orders) => localStorage.setItem('demoOrders', JSON.stringify(orders));
+
+const matchingStatus = (records, params) => params.status ? records.filter((item) => item.status === params.status) : records;
+const pageOf = (records, params) => {
+  const page = Math.max(1, Number(params.page) || 1);
+  const limit = Math.max(1, Number(params.limit) || records.length || 20);
+  return records.slice((page - 1) * limit, page * limit);
+};
 
 export async function demoAdapter(config) {
   const url = new URL(config.url, 'http://hunarhub.demo');
@@ -95,8 +123,18 @@ export async function demoAdapter(config) {
     const accounts = readStored('demoAccounts', []);
     const email = String(body.email || '').trim().toLowerCase();
     const account = accounts.find((item) => item.email === email && item.password === body.password);
-    const role = email === 'admin@hunarhub.com' ? 'admin' : /artisan|entrepreneur|vendor/.test(email) ? 'entrepreneur' : 'customer';
+    const role = email === 'admin@hunarhub.com' ? 'admin' :
+      /artisan|entrepreneur|vendor/.test(email) || entrepreneurs.some((item) => email.includes(item.name.split(' ')[0].toLowerCase())) ? 'entrepreneur' : 'customer';
     const user = account?.user || makeUser({ email, role });
+    if (user.role === 'entrepreneur' && !user.entrepreneur_profile_id) user.entrepreneur_profile_id = entrepreneurProfileForEmail(email).id;
+    if (!account) {
+      accounts.push({ email, password: body.password, user });
+    }
+    if (user.role === 'entrepreneur') {
+      const savedAccount = accounts.find((item) => item.email === email);
+      if (savedAccount) savedAccount.user = user;
+    }
+    localStorage.setItem('demoAccounts', JSON.stringify(accounts));
     data = { user, token: 'demo-session-token' };
   } else if (path === '/auth/register' && method === 'post') {
     const email = String(body.email || '').trim().toLowerCase();
@@ -127,7 +165,7 @@ export async function demoAdapter(config) {
     if (params.max_price) data = data.filter((item) => item.price <= Number(params.max_price));
   } else if (/^\/products\/[^/]+$/.test(path)) {
     data = dataForProduct(path.split('/')[2]) || {};
-  } else if (path === '/entrepreneurs' || path === '/admin/entrepreneurs') {
+  } else if (path === '/entrepreneurs') {
     data = entrepreneurs;
     if (params.category) data = data.filter((item) => item.category_slug === params.category || item.primary_category === params.category);
     if (params.search) data = data.filter((item) => `${item.name} ${item.business_name}`.toLowerCase().includes(String(params.search).toLowerCase()));
@@ -146,8 +184,19 @@ export async function demoAdapter(config) {
   } else if (path === '/reviews/my') {
     data = [];
   } else if (path === '/cart' && method === 'get') {
-    const items = cartItems().map((item) => ({ ...item, product: dataForProduct(item.product_id) }));
-    data = { items, total_amount: items.reduce((sum, item) => sum + (dataForProduct(item.product_id)?.price || 0) * item.quantity, 0) };
+    const items = cartItems().map((item) => {
+      const product = dataForProduct(item.product_id);
+      return {
+        ...item,
+        product,
+        name: product?.name,
+        seller: product?.business_name,
+        price: product?.price || 0,
+        image: product?.primary_image,
+      };
+    });
+    const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    data = { items, total, total_amount: total };
   } else if (path === '/cart/items' && method === 'post') {
     const items = cartItems();
     const existing = items.find((item) => item.product_id === body.product_id);
@@ -161,19 +210,132 @@ export async function demoAdapter(config) {
     saveCart(cartItems().map((item) => item.id === path.split('/').pop() ? { ...item, quantity: Number(body.quantity) } : item));
   } else if (path === '/cart' && method === 'delete') {
     saveCart([]);
-  } else if (path === '/orders/customer' || path === '/orders/entrepreneur' || path === '/admin/orders') {
-    data = sampleOrders;
+  } else if (path === '/orders/checkout' && method === 'post') {
+    const user = currentUser() || {};
+    const groupedItems = cartItems().reduce((groups, item) => {
+      const product = dataForProduct(item.product_id);
+      if (!product) return groups;
+      const sellerId = product.entrepreneur_profile_id;
+      groups[sellerId] ||= [];
+      groups[sellerId].push({
+        product_id: product.id,
+        name: product.name,
+        quantity: Number(item.quantity) || 1,
+        unit_price: product.price,
+      });
+      return groups;
+    }, {});
+    const createdOrders = Object.entries(groupedItems).map(([entrepreneurId, items]) => {
+      const entrepreneur = dataForEntrepreneur(entrepreneurId);
+      return {
+        id: `demo-order-${Date.now()}-${entrepreneurId}`,
+        customer_id: user.id,
+        customer_name: user.name || 'Demo Customer',
+        customer_email: user.email || '',
+        customer_phone: user.phone || '',
+        entrepreneur_id: entrepreneurId,
+        entrepreneur_user_id: entrepreneur?.user_id,
+        business_name: entrepreneur?.business_name || 'Local Entrepreneur',
+        total_amount: items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0),
+        status: 'placed',
+        created_at: new Date().toISOString(),
+        items,
+      };
+    });
+    saveOrders([...allOrders(), ...createdOrders]);
+    saveCart([]);
+    data = { orders: createdOrders };
+  } else if (path === '/orders/customer') {
+    let orders = allOrders().filter((order) => order.customer_id === currentUser()?.id);
+    data = matchingStatus(orders, params);
+  } else if (path === '/orders/entrepreneur') {
+    let orders = allOrders().filter((order) => order.entrepreneur_id === currentUser()?.entrepreneur_profile_id);
+    data = matchingStatus(orders, params);
+  } else if (path === '/admin/orders') {
+    let orders = matchingStatus(allOrders(), params);
+    if (params.search) {
+      const search = String(params.search).toLowerCase();
+      orders = orders.filter((order) => `${order.customer_name} ${order.customer_email} ${order.business_name}`.toLowerCase().includes(search));
+    }
+    data = { orders: pageOf(orders, params), total: orders.length };
+  } else if (/^\/orders\/[^/]+\/status$/.test(path) && method === 'patch') {
+    const orderId = path.split('/')[2];
+    const orders = allOrders().map((order) => order.id === orderId ? { ...order, status: body.status } : order);
+    saveOrders(orders);
+    data = orders.find((order) => order.id === orderId) || {};
+  } else if (/^\/orders\/[^/]+\/cancel$/.test(path) && method === 'patch') {
+    const orderId = path.split('/')[2];
+    const orders = allOrders().map((order) => order.id === orderId ? { ...order, status: 'cancelled' } : order);
+    saveOrders(orders);
+    data = orders.find((order) => order.id === orderId) || {};
   } else if (path === '/orders/entrepreneur/earnings') {
-    data = { product_revenue: 12450, total_orders: 18, pending_orders: 2, completed_orders: 14, active_services: 2, completed_services: 9 };
-  } else if (path === '/service-requests/customer' || path === '/service-requests/entrepreneur' || path === '/admin/service-requests') {
+    const orders = allOrders().filter((order) => order.entrepreneur_id === currentUser()?.entrepreneur_profile_id);
+    data = {
+      product_revenue: 12450 + orders.reduce((sum, order) => sum + (order.status === 'completed' ? order.total_amount : 0), 0),
+      total_orders: 18 + orders.length,
+      pending_orders: 2 + orders.filter((order) => order.status === 'placed').length,
+      completed_orders: 14 + orders.filter((order) => order.status === 'completed').length,
+      active_services: 2,
+      completed_services: 9,
+    };
+  } else if (path === '/service-requests/customer') {
     data = sampleRequests;
+  } else if (path === '/service-requests/entrepreneur') {
+    data = sampleRequests.filter((request) => request.entrepreneur_id === currentUser()?.entrepreneur_profile_id);
+  } else if (path === '/admin/service-requests') {
+    data = { requests: pageOf(matchingStatus(sampleRequests, params), params), total: matchingStatus(sampleRequests, params).length };
   } else if (path.startsWith('/service-requests/')) {
     data = sampleRequests[0];
   } else if (path === '/admin/analytics') {
     data = { users: { total_users: 128, total_customers: 92, total_entrepreneurs: 36 }, entrepreneurs: { verified: 28, pending_verification: 8 }, orders: { total_orders: 74, total_revenue: 84200, pending_orders: 6 }, service_requests: { total_requests: 53, conversion_rate: 62 }, reviews: { platform_avg_rating: 4.8, total_reviews: 96 }, complaints: { open_complaints: 2, total_complaints: 9 }, products: { active_products: 32, total_products: 38 }, avg_entrepreneur_earnings: 5800 };
   } else if (path === '/admin/users') {
-    data = [{ id: 'user-demo', name: 'Demo Customer', email: 'demo@example.com', role: 'customer', is_active: true }];
-  } else if (path === '/complaints/my' || path === '/admin/complaints' || path === '/admin/reviews') {
+    const registeredUsers = readStored('demoAccounts', []).map((account) => account.user);
+    const users = [
+      ...entrepreneurs.map((item) => ({ id: item.user_id, name: item.name, email: `${item.name.split(' ')[0].toLowerCase()}@demo.hunarhub`, phone: '', role: 'entrepreneur', is_active: true, created_at: '2026-01-15' })),
+      { id: 'sample-customer-1', name: 'Asha Verma', email: 'asha@example.com', role: 'customer', is_active: true, created_at: '2026-02-01' },
+      { id: 'sample-admin', name: 'Demo Admin', email: 'admin@hunarhub.com', role: 'admin', is_active: true, created_at: '2026-01-01' },
+      ...registeredUsers,
+      ...(currentUser() ? [currentUser()] : []),
+    ].filter((user, index, list) => list.findIndex((other) => other.email.toLowerCase() === user.email.toLowerCase()) === index);
+    let filteredUsers = users;
+    if (params.role) filteredUsers = filteredUsers.filter((user) => user.role === params.role);
+    if (params.search) {
+      const search = String(params.search).toLowerCase();
+      filteredUsers = filteredUsers.filter((user) => `${user.name} ${user.email}`.toLowerCase().includes(search));
+    }
+    data = { users: pageOf(filteredUsers, params), total: filteredUsers.length };
+  } else if (path === '/admin/entrepreneurs') {
+    const list = entrepreneurs.map((item) => ({
+      ...item,
+      email: `${item.name.split(' ')[0].toLowerCase()}@demo.hunarhub`,
+      phone: '',
+      verification_status: item.is_verified ? 'approved' : 'pending',
+      created_at: '2026-01-15',
+    }));
+    list.push({
+      id: 'artisan-pending',
+      name: 'Kavita Das',
+      business_name: 'Kavita Craft Corner',
+      email: 'kavita@demo.hunarhub',
+      city: 'Kolkata',
+      description: 'A new local craft studio awaiting review.',
+      verification_status: 'pending',
+      created_at: '2026-11-10',
+    });
+    let filteredEntrepreneurs = list;
+    if (params.verification_status) filteredEntrepreneurs = filteredEntrepreneurs.filter((item) => item.verification_status === params.verification_status);
+    if (params.search) {
+      const search = String(params.search).toLowerCase();
+      filteredEntrepreneurs = filteredEntrepreneurs.filter((item) => `${item.name} ${item.business_name} ${item.email}`.toLowerCase().includes(search));
+    }
+    data = { entrepreneurs: pageOf(filteredEntrepreneurs, params), total: filteredEntrepreneurs.length };
+  } else if (path === '/admin/reviews') {
+    data = { reviews: [], total: 0 };
+  } else if (path === '/complaints/my') {
+    data = [];
+  } else if (path === '/admin/complaints') {
+    data = { complaints: [], total: 0 };
+  } else if (path === '/entrepreneurs/me/skills' || path === '/admin/skills') {
     data = [];
   } else if (path === '/entrepreneurs/me/skills' || path === '/admin/skills') {
     data = [];

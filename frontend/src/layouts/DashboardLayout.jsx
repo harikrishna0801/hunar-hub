@@ -32,6 +32,7 @@ const adminLinks = [
   { to: '/admin', icon: BarChart2, label: 'Analytics' },
   { to: '/admin/users', icon: Users, label: 'Users' },
   { to: '/admin/entrepreneurs', icon: ShieldCheck, label: 'Entrepreneurs' },
+  { to: '/admin/products', icon: Package, label: 'Products' },
   { to: '/admin/categories', icon: Tag, label: 'Categories' },
   { to: '/admin/orders', icon: ShoppingBag, label: 'Orders' },
   { to: '/admin/service-requests', icon: FileText, label: 'Service Requests' },
