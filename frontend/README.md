@@ -1,5 +1,9 @@
 # React + Vite
 
+## Demo mode
+
+The frontend runs in browser-only demo mode by default. Sign-in, registration, and marketplace data are simulated locally; no real accounts or database records are created. To use the backend API instead, set `VITE_DEMO_MODE=false` for the frontend build.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

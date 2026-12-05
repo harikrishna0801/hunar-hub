@@ -1,8 +1,10 @@
 import axios from 'axios';
+import { DEMO_MODE, demoAdapter } from './demo';
 
 const api = axios.create({
   baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
+  ...(DEMO_MODE ? { adapter: demoAdapter } : {}),
 });
 
 // Attach JWT token from localStorage to every request

@@ -112,7 +112,7 @@ const Login = () => {
 
           <div className="mt-8 pt-6 border-t border-stone-200">
             <p className="text-xs text-center" style={{ color: 'var(--color-muted)' }}>
-              Demo credentials — Admin: <strong>admin@hunarhub.com</strong> / admin123
+              Use any email and password to try the demo. Admin: <strong>admin@hunarhub.com</strong> / any password.
             </p>
           </div>
         </div>
